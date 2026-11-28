@@ -11,26 +11,42 @@ public class App {
             usage();
             return;
         }
-        if (args.length < 1 || args.length > 2) {
+        if (args.length < 1) {
             usage();
             System.exit(2);
         }
 
         try {
-            int threads = args.length == 2 ? Integer.parseInt(args[1])
-                    : Runtime.getRuntime().availableProcessors();
+            int threads = Runtime.getRuntime().availableProcessors();
+            int index = 1;
+            if (index < args.length && !args[index].startsWith("--")) {
+                threads = Integer.parseInt(args[index++]);
+            }
             if (threads < 1) {
                 throw new IllegalArgumentException("El número de hilos debe ser positivo");
             }
-            var result = CsvReadBenchmark.compare(Path.of(args[0]), threads);
+            var mode = CsvReadBenchmark.SplitMode.RECORDS;
+            boolean verify = false;
+            for (; index < args.length; index++) {
+                switch (args[index]) {
+                    case "--ranges" -> mode = CsvReadBenchmark.SplitMode.RANGES;
+                    case "--verify" -> verify = true;
+                    default -> throw new IllegalArgumentException("Opción desconocida: " + args[index]);
+                }
+            }
+            var result = CsvReadBenchmark.compare(Path.of(args[0]), threads, mode, verify);
             System.out.printf(Locale.ROOT, "Registros: %d | Bytes de datos: %d%n",
                     result.count().records(), result.count().bytes());
             System.out.printf(Locale.ROOT, "Hilos solicitados: %d | Fragmentos: %d%n", threads, result.fragments());
             printRate("Secuencial", result.sequentialNanos(), result.count().records());
-            System.out.printf(Locale.ROOT, "División secuencial: %.3f ms%n", millis(result.splitNanos()));
+            String division = mode == CsvReadBenchmark.SplitMode.RANGES ? "por rangos" : "secuencial";
+            System.out.printf(Locale.ROOT, "División %s: %.3f ms%n", division, millis(result.splitNanos()));
             printRate("Lectura de fragmentos (pool)", result.workerNanos(), result.count().records());
             printRate("Concurrente total (división + pool + limpieza)", result.concurrentNanos(), result.count().records());
             System.out.println("Los dos modos coinciden en registros y bytes de datos.");
+            if (verify) {
+                System.out.println("Verificación byte a byte: los fragmentos reconstruyen el original sin el encabezado.");
+            }
         } catch (IllegalArgumentException e) {
             System.err.println("Entrada inválida: " + e.getMessage());
             System.exit(2);
@@ -48,7 +64,9 @@ public class App {
     }
 
     private static void usage() {
-        System.out.println("Uso: java mx.unam.csv.App <archivo.csv> [hilos]");
+        System.out.println("Uso: java mx.unam.csv.App <archivo.csv> [hilos] [--ranges] [--verify]");
+        System.out.println("  --ranges  Copia rangos en paralelo. Solo para CSV de un registro por línea.");
+        System.out.println("  --verify  Compara los fragmentos con el original byte a byte, fuera del tiempo reportado.");
     }
 
     private static void printRate(String label, long nanos, long records) {

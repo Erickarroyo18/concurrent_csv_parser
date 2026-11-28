@@ -7,6 +7,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Arrays;
 import java.util.Comparator;
+import java.util.List;
 
 /** Smoke tests: run this class directly with Java 17, no external test libraries. */
 public class AppTest {
@@ -22,7 +23,7 @@ public class AppTest {
                 verifySplit(csv, Files.createDirectory(temp.resolve("parts-" + threads)),
                         threads, rows, dataBytes);
             }
-            var comparison = CsvReadBenchmark.compare(csv, 2);
+            var comparison = CsvReadBenchmark.compare(csv, 2, CsvReadBenchmark.SplitMode.RECORDS, true);
             check(comparison.fragments() == 2 && comparison.count().records() == rows.length,
                     "La comparación debe usar dos fragmentos y contar tres registros");
 
@@ -33,14 +34,21 @@ public class AppTest {
             verifySplit(boundary, Files.createDirectory(temp.resolve("boundary-parts")),
                     2, new String[]{longRow, second}, utf8(longRow + second).length);
 
+            // The seven-byte case cuts between CR and LF before adjustment. Other
+            // cases exercise bare CR, existing line boundaries, and a long row.
+            verifyRangeCases(temp, header, new String[]{"a\r\n", "bcd"},
+                    new String[]{"ab\r\n", "xyz"}, new String[]{"a\n", "b\n"},
+                    new String[]{"a\r", "b\r\n", "café"}, new String[]{"z".repeat(20_000)});
             Path headerOnly = Files.writeString(temp.resolve("header.csv"), header);
-            var empty = CsvReadBenchmark.compare(headerOnly, 4);
-            check(empty.count().records() == 0 && empty.fragments() == 0,
-                    "Un archivo con solo encabezado tiene cero registros y cero fragmentos");
+            for (var mode : CsvReadBenchmark.SplitMode.values()) {
+                var empty = CsvReadBenchmark.compare(headerOnly, 4, mode, true);
+                check(empty.count().records() == 0 && empty.fragments() == 0,
+                        "Un archivo con solo encabezado tiene cero registros y cero fragmentos");
+            }
 
             Path malformed = Files.writeString(temp.resolve("malformed.csv"), header + "1,\"sin cierre\n2,z");
             try {
-                CsvReadBenchmark.compare(malformed, 2);
+                CsvReadBenchmark.compare(malformed, 2, CsvReadBenchmark.SplitMode.RECORDS, false);
                 throw new AssertionError("Se esperaba un error por comillas sin cerrar");
             } catch (IOException e) {
                 check(e.getMessage().contains("sin cerrar"), "Se esperaba un error de comillas sin cerrar");
@@ -55,9 +63,29 @@ public class AppTest {
         }
     }
 
+    private static void verifyRangeCases(Path temp, String header, String[]... cases) throws Exception {
+        for (int i = 0; i < cases.length; i++) {
+            String[] rows = cases[i];
+            String data = String.join("", rows);
+            Path csv = Files.writeString(temp.resolve("range-" + i + ".csv"), header + data);
+            for (int threads : new int[]{1, 2, 4, 8}) {
+                Path directory = Files.createDirectory(temp.resolve("range-" + i + "-parts-" + threads));
+                var fragments = CsvRangeSplitter.split(csv, directory, threads);
+                verifyFragments(fragments, threads, rows, utf8(data).length);
+                if (rows.length == 2 && threads == 2) {
+                    check(fragments.size() == 2, "Se esperaban dos fragmentos en el límite de línea");
+                }
+            }
+        }
+    }
+
     private static void verifySplit(Path csv, Path directory, int threads, String[] rows, int dataBytes)
             throws IOException {
-        var fragments = CsvReadBenchmark.split(csv, directory, threads);
+        verifyFragments(CsvReadBenchmark.split(csv, directory, threads), threads, rows, dataBytes);
+    }
+
+    private static void verifyFragments(List<Path> fragments, int threads, String[] rows, int dataBytes)
+            throws IOException {
         check(fragments.size() <= threads, "Se excedió el máximo de fragmentos");
         int row = 0;
         int bytes = 0;

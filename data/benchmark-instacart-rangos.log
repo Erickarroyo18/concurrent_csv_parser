@@ -1,0 +1,224 @@
+Procesadores visibles: 10
+openjdk version "17.0.21" 2026-10-20
+OpenJDK Runtime Environment Temurin-17.0.21+9 (build 17.0.21+9)
+OpenJDK 64-Bit Server VM Temurin-17.0.21+9 (build 17.0.21+9, mixed mode, sharing)
+
+--- Verificación registros 4 hilos ---
+Registros: 32434489 | Bytes de datos: 577550658
+Hilos solicitados: 4 | Fragmentos: 4
+Secuencial: 1623.099 ms | 19983061 registros/s
+División secuencial: 2164.764 ms
+Lectura de fragmentos (pool): 516.930 ms | 62744395 registros/s
+Concurrente total (división + pool + limpieza): 2729.705 ms | 11882050 registros/s
+Los dos modos coinciden en registros y bytes de datos.
+Verificación byte a byte: los fragmentos reconstruyen el original sin el encabezado.
+
+--- Verificación rangos 4 hilos ---
+Registros: 32434489 | Bytes de datos: 577550658
+Hilos solicitados: 4 | Fragmentos: 4
+Secuencial: 1599.137 ms | 20282501 registros/s
+División por rangos: 375.435 ms
+Lectura de fragmentos (pool): 522.083 ms | 62125203 registros/s
+Concurrente total (división + pool + limpieza): 948.083 ms | 34210604 registros/s
+Los dos modos coinciden en registros y bytes de datos.
+Verificación byte a byte: los fragmentos reconstruyen el original sin el encabezado.
+
+--- Verificación registros 8 hilos ---
+Registros: 32434489 | Bytes de datos: 577550658
+Hilos solicitados: 8 | Fragmentos: 8
+Secuencial: 1630.875 ms | 19887790 registros/s
+División secuencial: 2065.039 ms
+Lectura de fragmentos (pool): 368.986 ms | 87901778 registros/s
+Concurrente total (división + pool + limpieza): 2483.765 ms | 13058599 registros/s
+Los dos modos coinciden en registros y bytes de datos.
+Verificación byte a byte: los fragmentos reconstruyen el original sin el encabezado.
+
+--- Verificación rangos 8 hilos ---
+Registros: 32434489 | Bytes de datos: 577550658
+Hilos solicitados: 8 | Fragmentos: 8
+Secuencial: 2772.937 ms | 11696798 registros/s
+División por rangos: 285.802 ms
+Lectura de fragmentos (pool): 408.913 ms | 79318834 registros/s
+Concurrente total (división + pool + limpieza): 746.519 ms | 43447645 registros/s
+Los dos modos coinciden en registros y bytes de datos.
+Verificación byte a byte: los fragmentos reconstruyen el original sin el encabezado.
+
+--- Medición 1 records4 ---
+Registros: 32434489 | Bytes de datos: 577550658
+Hilos solicitados: 4 | Fragmentos: 4
+Secuencial: 2784.169 ms | 11649612 registros/s
+División secuencial: 2081.129 ms
+Lectura de fragmentos (pool): 708.204 ms | 45798229 registros/s
+Concurrente total (división + pool + limpieza): 2837.001 ms | 11432667 registros/s
+Los dos modos coinciden en registros y bytes de datos.
+
+--- Medición 1 ranges4 ---
+Registros: 32434489 | Bytes de datos: 577550658
+Hilos solicitados: 4 | Fragmentos: 4
+Secuencial: 2778.031 ms | 11675350 registros/s
+División por rangos: 283.824 ms
+Lectura de fragmentos (pool): 842.030 ms | 38519398 registros/s
+Concurrente total (división + pool + limpieza): 1175.908 ms | 27582512 registros/s
+Los dos modos coinciden en registros y bytes de datos.
+
+--- Medición 1 records8 ---
+Registros: 32434489 | Bytes de datos: 577550658
+Hilos solicitados: 8 | Fragmentos: 8
+Secuencial: 1636.490 ms | 19819544 registros/s
+División secuencial: 2053.626 ms
+Lectura de fragmentos (pool): 394.723 ms | 82170340 registros/s
+Concurrente total (división + pool + limpieza): 2492.407 ms | 13013317 registros/s
+Los dos modos coinciden en registros y bytes de datos.
+
+--- Medición 1 ranges8 ---
+Registros: 32434489 | Bytes de datos: 577550658
+Hilos solicitados: 8 | Fragmentos: 8
+Secuencial: 1598.780 ms | 20287021 registros/s
+División por rangos: 305.494 ms
+Lectura de fragmentos (pool): 485.493 ms | 66807383 registros/s
+Concurrente total (división + pool + limpieza): 841.786 ms | 38530579 registros/s
+Los dos modos coinciden en registros y bytes de datos.
+
+--- Medición 2 ranges4 ---
+Registros: 32434489 | Bytes de datos: 577550658
+Hilos solicitados: 4 | Fragmentos: 4
+Secuencial: 2762.398 ms | 11741423 registros/s
+División por rangos: 283.891 ms
+Lectura de fragmentos (pool): 775.593 ms | 41818969 registros/s
+Concurrente total (división + pool + limpieza): 1108.978 ms | 29247202 registros/s
+Los dos modos coinciden en registros y bytes de datos.
+
+--- Medición 2 records8 ---
+Registros: 32434489 | Bytes de datos: 577550658
+Hilos solicitados: 8 | Fragmentos: 8
+Secuencial: 1619.453 ms | 20028052 registros/s
+División secuencial: 2064.398 ms
+Lectura de fragmentos (pool): 387.304 ms | 83744338 registros/s
+Concurrente total (división + pool + limpieza): 2506.992 ms | 12937614 registros/s
+Los dos modos coinciden en registros y bytes de datos.
+
+--- Medición 2 ranges8 ---
+Registros: 32434489 | Bytes de datos: 577550658
+Hilos solicitados: 8 | Fragmentos: 8
+Secuencial: 2827.495 ms | 11471103 registros/s
+División por rangos: 279.559 ms
+Lectura de fragmentos (pool): 473.953 ms | 68434032 registros/s
+Concurrente total (división + pool + limpieza): 803.451 ms | 40368957 registros/s
+Los dos modos coinciden en registros y bytes de datos.
+
+--- Medición 2 records4 ---
+Registros: 32434489 | Bytes de datos: 577550658
+Hilos solicitados: 4 | Fragmentos: 4
+Secuencial: 1602.635 ms | 20238221 registros/s
+División secuencial: 2050.470 ms
+Lectura de fragmentos (pool): 483.980 ms | 67016240 registros/s
+Concurrente total (división + pool + limpieza): 2584.614 ms | 12549066 registros/s
+Los dos modos coinciden en registros y bytes de datos.
+
+--- Medición 3 records8 ---
+Registros: 32434489 | Bytes de datos: 577550658
+Hilos solicitados: 8 | Fragmentos: 8
+Secuencial: 1601.494 ms | 20252649 registros/s
+División secuencial: 2059.495 ms
+Lectura de fragmentos (pool): 354.903 ms | 91389740 registros/s
+Concurrente total (división + pool + limpieza): 2469.043 ms | 13136464 registros/s
+Los dos modos coinciden en registros y bytes de datos.
+
+--- Medición 3 ranges8 ---
+Registros: 32434489 | Bytes de datos: 577550658
+Hilos solicitados: 8 | Fragmentos: 8
+Secuencial: 1605.651 ms | 20200214 registros/s
+División por rangos: 283.388 ms
+Lectura de fragmentos (pool): 408.625 ms | 79374762 registros/s
+Concurrente total (división + pool + limpieza): 755.051 ms | 42956663 registros/s
+Los dos modos coinciden en registros y bytes de datos.
+
+--- Medición 3 records4 ---
+Registros: 32434489 | Bytes de datos: 577550658
+Hilos solicitados: 4 | Fragmentos: 4
+Secuencial: 2794.155 ms | 11607979 registros/s
+División secuencial: 2055.004 ms
+Lectura de fragmentos (pool): 512.816 ms | 63247764 registros/s
+Concurrente total (división + pool + limpieza): 2614.960 ms | 12403436 registros/s
+Los dos modos coinciden en registros y bytes de datos.
+
+--- Medición 3 ranges4 ---
+Registros: 32434489 | Bytes de datos: 577550658
+Hilos solicitados: 4 | Fragmentos: 4
+Secuencial: 2778.623 ms | 11672866 registros/s
+División por rangos: 280.225 ms
+Lectura de fragmentos (pool): 500.072 ms | 64859681 registros/s
+Concurrente total (división + pool + limpieza): 832.829 ms | 38944939 registros/s
+Los dos modos coinciden en registros y bytes de datos.
+
+--- Medición 4 ranges8 ---
+Registros: 32434489 | Bytes de datos: 577550658
+Hilos solicitados: 8 | Fragmentos: 8
+Secuencial: 1601.076 ms | 20257929 registros/s
+División por rangos: 325.370 ms
+Lectura de fragmentos (pool): 396.266 ms | 81850226 registros/s
+Concurrente total (división + pool + limpieza): 781.702 ms | 41492165 registros/s
+Los dos modos coinciden en registros y bytes de datos.
+
+--- Medición 4 records4 ---
+Registros: 32434489 | Bytes de datos: 577550658
+Hilos solicitados: 4 | Fragmentos: 4
+Secuencial: 2813.059 ms | 11529971 registros/s
+División secuencial: 2060.355 ms
+Lectura de fragmentos (pool): 401.972 ms | 80688496 registros/s
+Concurrente total (división + pool + limpieza): 2507.318 ms | 12935930 registros/s
+Los dos modos coinciden en registros y bytes de datos.
+
+--- Medición 4 ranges4 ---
+Registros: 32434489 | Bytes de datos: 577550658
+Hilos solicitados: 4 | Fragmentos: 4
+Secuencial: 2760.744 ms | 11748459 registros/s
+División por rangos: 281.142 ms
+Lectura de fragmentos (pool): 516.845 ms | 62754724 registros/s
+Concurrente total (división + pool + limpieza): 858.756 ms | 37769150 registros/s
+Los dos modos coinciden en registros y bytes de datos.
+
+--- Medición 4 records8 ---
+Registros: 32434489 | Bytes de datos: 577550658
+Hilos solicitados: 8 | Fragmentos: 8
+Secuencial: 1612.982 ms | 20108404 registros/s
+División secuencial: 2205.330 ms
+Lectura de fragmentos (pool): 266.392 ms | 121754684 registros/s
+Concurrente total (división + pool + limpieza): 2517.291 ms | 12884678 registros/s
+Los dos modos coinciden en registros y bytes de datos.
+
+--- Medición 5 records4 ---
+Registros: 32434489 | Bytes de datos: 577550658
+Hilos solicitados: 4 | Fragmentos: 4
+Secuencial: 1602.843 ms | 20235594 registros/s
+División secuencial: 2054.715 ms
+Lectura de fragmentos (pool): 480.325 ms | 67526166 registros/s
+Concurrente total (división + pool + limpieza): 2582.940 ms | 12557198 registros/s
+Los dos modos coinciden en registros y bytes de datos.
+
+--- Medición 5 ranges8 ---
+Registros: 32434489 | Bytes de datos: 577550658
+Hilos solicitados: 8 | Fragmentos: 8
+Secuencial: 1610.893 ms | 20134480 registros/s
+División por rangos: 267.832 ms
+Lectura de fragmentos (pool): 399.896 ms | 81107234 registros/s
+Concurrente total (división + pool + limpieza): 724.444 ms | 44771561 registros/s
+Los dos modos coinciden en registros y bytes de datos.
+
+--- Medición 5 records8 ---
+Registros: 32434489 | Bytes de datos: 577550658
+Hilos solicitados: 8 | Fragmentos: 8
+Secuencial: 1603.573 ms | 20226389 registros/s
+División secuencial: 2055.303 ms
+Lectura de fragmentos (pool): 404.529 ms | 80178403 registros/s
+Concurrente total (división + pool + limpieza): 2522.130 ms | 12859958 registros/s
+Los dos modos coinciden en registros y bytes de datos.
+
+--- Medición 5 ranges4 ---
+Registros: 32434489 | Bytes de datos: 577550658
+Hilos solicitados: 4 | Fragmentos: 4
+Secuencial: 2765.035 ms | 11730228 registros/s
+División por rangos: 261.897 ms
+Lectura de fragmentos (pool): 813.050 ms | 39892379 registros/s
+Concurrente total (división + pool + limpieza): 1121.937 ms | 28909372 registros/s
+Los dos modos coinciden en registros y bytes de datos.

@@ -1,10 +1,12 @@
 package mx.unam.csv;
 
+import java.io.BufferedInputStream;
 import java.io.BufferedOutputStream;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.concurrent.Callable;
 import java.util.concurrent.ExecutionException;
@@ -14,6 +16,8 @@ import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 
 final class CsvReadBenchmark {
+    enum SplitMode { RECORDS, RANGES }
+
     record Count(long records, long bytes) {
         Count plus(Count other) {
             return new Count(records + other.records, bytes + other.bytes);
@@ -25,7 +29,7 @@ final class CsvReadBenchmark {
 
     private CsvReadBenchmark() {}
 
-    static Result compare(Path input, int parallelism)
+    static Result compare(Path input, int parallelism, SplitMode mode, boolean verify)
             throws IOException, InterruptedException, ExecutionException {
         long sequentialStart = System.nanoTime();
         Count sequential = count(input, true);
@@ -36,15 +40,23 @@ final class CsvReadBenchmark {
         long workerNanos;
         int fragments;
         Count concurrent;
+        long verifyNanos = 0;
         try (TemporaryDirectory temp = new TemporaryDirectory()) {
-            List<Path> paths = split(input, temp.path, parallelism);
+            List<Path> paths = mode == SplitMode.RANGES
+                    ? CsvRangeSplitter.split(input, temp.path, parallelism)
+                    : split(input, temp.path, parallelism);
             fragments = paths.size();
             long workerStart = System.nanoTime();
             splitNanos = workerStart - concurrentStart;
             concurrent = countConcurrently(paths);
-            workerNanos = System.nanoTime() - workerStart;
+            long workerEnd = System.nanoTime();
+            workerNanos = workerEnd - workerStart;
+            if (verify) {
+                verifyFragments(input, paths);
+                verifyNanos = System.nanoTime() - workerEnd;
+            }
         }
-        long concurrentNanos = System.nanoTime() - concurrentStart;
+        long concurrentNanos = System.nanoTime() - concurrentStart - verifyNanos;
 
         if (!sequential.equals(concurrent)) {
             throw new IllegalStateException("Los conteos no coinciden: " + sequential + " vs " + concurrent);
@@ -91,7 +103,7 @@ final class CsvReadBenchmark {
         return paths;
     }
 
-    private static long readHeader(CsvRecordReader reader) throws IOException {
+    static long readHeader(CsvRecordReader reader) throws IOException {
         long bytes = reader.readRecord(null);
         if (bytes == -1) {
             throw new IOException("El CSV está vacío; se esperaba un encabezado");
@@ -99,22 +111,54 @@ final class CsvReadBenchmark {
         return bytes;
     }
 
-    private static Count countConcurrently(List<Path> fragments) throws InterruptedException, ExecutionException {
-        Count total = new Count(0, 0);
-        if (fragments.isEmpty()) {
-            return total;
+    private static void verifyFragments(Path input, List<Path> fragments) throws IOException {
+        long headerBytes;
+        try (CsvRecordReader reader = new CsvRecordReader(input)) {
+            headerBytes = readHeader(reader);
         }
-        ExecutorService pool = Executors.newFixedThreadPool(fragments.size());
-        try {
-            List<Callable<Count>> tasks = new ArrayList<>();
+        byte[] expected = new byte[64 * 1024];
+        byte[] actual = new byte[expected.length];
+        try (var original = new BufferedInputStream(Files.newInputStream(input), expected.length)) {
+            original.skipNBytes(headerBytes);
             for (Path fragment : fragments) {
-                tasks.add(() -> count(fragment, false));
+                try (var part = Files.newInputStream(fragment)) {
+                    for (int n; (n = part.readNBytes(actual, 0, actual.length)) != 0; ) {
+                        if (original.readNBytes(expected, 0, n) != n
+                                || !Arrays.equals(expected, 0, n, actual, 0, n)) {
+                            throw new IOException("Los fragmentos no reproducen los bytes de " + input);
+                        }
+                    }
+                }
             }
-            // Workers open independent readers and return local counters, not shared writes.
-            for (Future<Count> result : pool.invokeAll(tasks)) {
-                total = total.plus(result.get());
+            if (original.read() != -1) {
+                throw new IOException("Faltan bytes al final de los fragmentos de " + input);
             }
-            return total;
+        }
+    }
+
+    private static Count countConcurrently(List<Path> fragments) throws InterruptedException, ExecutionException {
+        List<Callable<Count>> tasks = new ArrayList<>();
+        for (Path fragment : fragments) {
+            tasks.add(() -> count(fragment, false));
+        }
+        Count total = new Count(0, 0);
+        for (Count count : runWorkers(tasks)) {
+            total = total.plus(count);
+        }
+        return total;
+    }
+
+    static <T> List<T> runWorkers(List<Callable<T>> tasks) throws InterruptedException, ExecutionException {
+        if (tasks.isEmpty()) {
+            return List.of();
+        }
+        ExecutorService pool = Executors.newFixedThreadPool(tasks.size());
+        try {
+            List<T> results = new ArrayList<>(tasks.size());
+            for (Future<T> result : pool.invokeAll(tasks)) {
+                results.add(result.get());
+            }
+            return results;
         } finally {
             // Close all worker readers before deleting their files (also on interruption).
             pool.shutdownNow();
