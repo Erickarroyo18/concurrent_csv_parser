@@ -1,0 +1,19 @@
+services:
+  java:
+    image: eclipse-temurin:17-jdk
+    working_dir: /workspace/concurrent-csv-processor
+    volumes:
+      - .:/workspace:ro
+    entrypoint:
+      - /bin/sh
+      - -ec
+      - |
+        mkdir -p /tmp/csv-classes
+        javac -encoding UTF-8 --release 17 -d /tmp/csv-classes \
+          src/main/java/mx/unam/csv/*.java src/test/java/mx/unam/csv/*.java
+        if [ "$$1" = "--test" ]; then
+          exec java -cp /tmp/csv-classes mx.unam.csv.AppTest
+        fi
+        exec java -cp /tmp/csv-classes mx.unam.csv.App "$$@"
+      - csv-prototype
+    command: ["--help"]
