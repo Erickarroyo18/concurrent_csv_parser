@@ -1,18 +1,19 @@
 package mx.unam.buffer;
 
 import java.util.ArrayDeque;
-import java.util.NoSuchElementException;
 import java.util.Queue;
 
 public class BufferCompartido<T> {
 
     private final int capacidad;
-    private final Queue<T> buffer; // Cambiar por lista o segun la operacion cierta estructura de datos o un
-                                   // arraylist
+    private final Queue<T> buffer;
     private boolean cerrado = false;
 
-    // bufferwriterstream par almacenar
-
+    /**
+     * Constructor de la clase BufferCompartido.
+     * 
+     * @param capacidad La capacidad máxima del buffer compartido.
+     */
     public BufferCompartido(int capacidad) {
         if (capacidad < 1)
             throw new IllegalStateException();
@@ -21,8 +22,14 @@ public class BufferCompartido<T> {
         this.buffer = new ArrayDeque<T>();
     }
 
+    /**
+     * Toma un elemento del buffer compartido de manera sincronizada.
+     * 
+     * @return El elemento tomado del buffer, o null si el buffer está cerrado y
+     *         vacío.
+     * @throws InterruptedException Si el hilo es interrumpido mientras espera.
+     */
     public synchronized T tomar() throws InterruptedException {
-
         while (this.buffer.isEmpty() && !this.cerrado) {
             wait();
         }
@@ -37,6 +44,12 @@ public class BufferCompartido<T> {
         return datos;
     }
 
+    /**
+     * Inserta un elemento en el buffer compartido de manera sincronizada.
+     * 
+     * @param datos El elemento a insertar en el buffer.
+     * @throws InterruptedException Si el hilo es interrumpido mientras espera.
+     */
     public synchronized void insertar(T datos) throws InterruptedException {
         while (this.buffer.size() >= this.capacidad) {
             wait();
@@ -45,11 +58,19 @@ public class BufferCompartido<T> {
         notifyAll();
     }
 
+    /**
+     * Verifica si el buffer compartido está vacío de manera sincronizada.
+     * 
+     * @return true si el buffer está vacío, false en caso contrario.
+     */
     public synchronized boolean esVacio() {
         return this.buffer.isEmpty();
     }
 
-    // hay que considerar escritura y liberacion de espacio en el buffer
+    /**
+     * Cierra el buffer compartido de manera sincronizada, indicando que no se pueden insertar más elementos.
+     * Notifica a todos los hilos en espera que el buffer ha sido cerrado.
+     */
     public synchronized void cerrar() {
         this.cerrado = true;
         notifyAll();
