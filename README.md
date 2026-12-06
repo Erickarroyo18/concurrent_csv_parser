@@ -1,27 +1,90 @@
-# Prototipo de lectura CSV con Java 17
+# Procesador concurrente de CSV (Java 21, solo JDK)
 
-Desde la raíz del repositorio, con Docker y Docker Compose activos:
+Aplicación de consola para filtrar y analizar CSV grandes (probada con
+`order_products__prior.csv` de Instacart, 32.4 M de registros). Tiene dos modos:
+
+- **Secuencial:** un solo hilo recorre el archivo.
+- **Concurrente (Manager–Worker):** el archivo se divide en `k × núcleos` fragmentos dentro de una
+  carpeta temporal; un pool de hilos (de plataforma o virtuales) procesa un fragmento por hilo, y
+  todos escriben en un único archivo de salida. La carpeta temporal se borra al terminar, incluso
+  si hay un error o se interrumpe el programa.
+
+No usa bibliotecas externas. Requiere JDK 21 o superior.
+
+## Compilar y ejecutar
+
+Desde la raíz del repositorio (sirve igual en Linux, macOS y Windows):
 
 ```sh
-docker compose run --rm java /workspace/examples/orders.csv 4
-docker compose run --rm java --test
+javac -encoding UTF-8 -d out $(find concurrent-csv-processor/src/main -name "*.java")
+java -cp out mx.unam.App
 ```
 
-Compose usa `eclipse-temurin:17-jdk`, compila con `javac` y monta el repositorio en modo de solo lectura. No hace falta instalar Java ni Maven en el equipo. El argumento numérico indica el máximo de fragmentos e hilos; si se omite, se usan los procesadores disponibles para la JVM dentro de Docker.
+En Windows (PowerShell):
 
-Para probar Instacart, descarga y descomprime [`order_products__prior.csv`](https://www.kaggle.com/datasets/psparks/instacart-market-basket-analysis), guárdalo en `data/` y ejecuta:
+```powershell
+javac -encoding UTF-8 -d out (Get-ChildItem concurrent-csv-processor/src/main -Recurse -Filter *.java).FullName
+java -cp out mx.unam.App
+```
+
+Con Maven (opcional): `cd concurrent-csv-processor && mvn compile exec:java`.
+
+## Uso
+
+El programa es interactivo. Pregunta, en orden:
+
+1. Ruta de un archivo `.csv` o de una carpeta con varios `.csv` (todos con la misma cabecera).
+2. Si se procesa con hilos y, en ese caso, si se usan hilos virtuales y el valor de **k**
+   (fragmentos por núcleo; Enter = 1). Con una carpeta de varios CSV no se divide: un hilo por archivo.
+3. Un menú de consultas:
+   - **Búsqueda de registros:** columnas de interés (`1, 3, 5` o `*` para todas) y un criterio
+     `colN operador valor`, por ejemplo `col1 <= 18` o `col2 = "mexicano"`.
+     Operadores: `=  !=  <  >  <=  >=` (los de orden solo con números).
+   - **Cálculo de estadísticas** sobre una columna numérica (conteo, suma, media, varianza,
+     mínimo, máximo y, opcionalmente, mediana y cuartiles).
+
+Los resultados se guardan en `resultados/`:
+
+| Archivo | Contenido |
+|---|---|
+| `filtrado_<marca>.csv` / `estadisticas_<marca>.txt` | Salida única que consolida a todos los hilos |
+| `errores_<marca>.log` | Líneas que no se pudieron procesar y el motivo |
+
+Al final de cada consulta se imprime el número de fragmentos, líneas leídas, aceptadas y con error,
+el tiempo y las líneas por segundo. En modo concurrente también se imprime el tiempo de división y
+el de limpieza.
+
+## Benchmark
 
 ```sh
-# Divisor general: reconoce registros multilínea entre comillas.
-docker compose run --rm java /workspace/data/order_products__prior.csv 4
-# Divisor rápido: solo para CSV que se sabe que tienen un registro por línea.
-docker compose run --rm java /workspace/data/order_products__prior.csv 4 --ranges
-# Comprobación adicional, fuera del tiempo reportado.
-docker compose run --rm java /workspace/data/order_products__prior.csv 4 --ranges --verify
+scripts/benchmark.sh <dataset.csv> [repeticiones=5] ["col4 = 1"] [salida.csv]
 ```
 
-El prototipo hace la misma tarea en ambos modos: contar registros y bytes de datos, sin el encabezado. En modo concurrente, el manager divide el original en archivos temporales y cada worker abre su propio fragmento. Con `--ranges`, el manager ajusta los cortes a límites de línea y el pool copia los rangos simultáneamente antes de la etapa de lectura. Este modo no detecta si un salto de línea pertenece a un campo entrecomillado: si no se conoce el formato del archivo, usa el divisor general. La salida muestra el tiempo secuencial, el de división, el del pool y el **total concurrente** (incluye borrar los temporales). `--verify` comprueba que los fragmentos concatenados reproducen exactamente los bytes de datos del original.
+Ejecuta la aplicación real en secuencial y en hilos de plataforma y virtuales con k = 1..4
+(variable `KS` para cambiarlos), intercalando las configuraciones en cada repetición. Guarda todas
+las corridas en un CSV y muestra mínimo, mediana y máximo del **tiempo total** (división +
+procesamiento + limpieza). Los resultados de las corridas reportadas están en `resultados/bench/`.
 
-Esta prueba no filtra ni exporta registros todavía. Espera CSV UTF-8 sin BOM, separado por comas y con encabezado; si detecta comillas mal formadas, detiene la corrida. No valida el número de campos. Las pruebas verifican que la división conserva los bytes y que cada fragmento se puede leer por separado.
+Las cifras dependen mucho del equipo y de la carga del sistema; conviene medir con el equipo en
+reposo y reportar la mediana con el rango, no una sola corrida.
 
-Las cifras de una sola corrida son orientativas. El orden de los modos es fijo, la caché puede influir y, en Docker Desktop, el montaje del archivo original y los temporales del contenedor pueden tener costos de E/S distintos. No usen el tiempo del pool por sí solo como evidencia de que el modo concurrente es más rápido.
+## Estructura
+
+```
+concurrent-csv-processor/src/main/java/mx/unam/
+  App.java                      punto de entrada y flujo principal
+  controladores/                Menu (entrada del usuario), Consulta, Validaciones
+  csv/                          Csv (lectura de campos), DivisorArchivo (fragmentos temporales)
+  manejadorTrabajador/          Procesador (base), Secuencial, Manager (ExecutorService), Trabajador
+  buffer/ArchivoCompartido.java escritura sincronizada de salida y log de errores
+  operaciones/                  Filtro y Estadigrafo
+```
+
+## Limitaciones conocidas
+
+- Espera CSV UTF-8 separado por comas y con cabecera (el BOM no se elimina).
+- Cada registro debe ocupar una sola línea: un salto de línea dentro de un campo entre comillas
+  se trata como línea inválida y puede quedar partido entre dos fragmentos.
+- Se valida que cada línea tenga el mismo número de campos que la cabecera; las demás se envían a
+  `errores_*.log`.
+- Un `kill -9` no permite borrar la carpeta temporal `temp_chunks_*`; en ese caso se puede borrar a mano.

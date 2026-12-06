@@ -1,2 +1,0 @@
-operacion,columna,resultado
-mediana,order_id,2.0

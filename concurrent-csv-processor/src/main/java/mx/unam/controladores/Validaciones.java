@@ -1,52 +1,7 @@
 package mx.unam.controladores;
 
-import java.io.File;
-import java.io.IOException;
-
 public final class Validaciones {
     private Validaciones() {
-    }
-
-    /**
-     * Valida que el archivo de entrada sea valido
-     * 
-     * @param archivo Archivo a verificar
-     * @throws IOException Si el objeto no es un archivo no puede leerse
-     */
-    public static void archivo(File archivo) throws IOException {
-        if (archivo == null || !archivo.isFile() || !archivo.canRead())
-            throw new IOException("No se puede leer " + archivo);
-    }
-
-    /**
-     * Valida que el rango lectura de entrada sea valido
-     * 
-     * @param long inicio limite inferior del rango
-     * @param long fin limite superior del rango
-     * @throws IllegalArgumentException Si el rango es invalido
-     */
-
-    public static void rango(long inicio, long fin) {
-        if (inicio < 1 || fin < inicio)
-            throw new IllegalArgumentException("Rango inválido: " + inicio + " a " + fin);
-    }
-
-    /**
-     * Verifica que la columna solicitada este dentro del numero de columnas
-     * disponibles
-     * Las columnas del usuario comienzan en 1 y las del arreglo en 0.
-     * 
-     * @param long columna cantidad total de columnas
-     * @param long total cantidad total de columnass disponibles
-     * @return Indice de la columna dentro del arrego
-     * @throws IllegalArgumentException si la columna se encuentra del rango
-     *                                  permitido
-     */
-
-    public static int indice(int columna, int total) {
-        if (columna < 1 || columna > total)
-            throw new IllegalArgumentException("Columna fuera de rango: " + columna);
-        return columna - 1;
     }
 
     /**

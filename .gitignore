@@ -1,3 +1,18 @@
 /data/*.csv
 /data/*.zip
 /concurrent-csv-processor/target/
+
+# Sistema / herramientas locales
+.DS_Store
+.phoson/
+.dockerignore
+
+# Compilación
+*.class
+/concurrent-csv-processor/target/
+/out/
+
+# Archivos temporales y salidas generadas por la aplicación
+temp_chunks_*/
+/resultados/*
+!/resultados/bench/

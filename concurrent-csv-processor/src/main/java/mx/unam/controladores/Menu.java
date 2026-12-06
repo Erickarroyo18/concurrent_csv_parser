@@ -101,8 +101,6 @@ public class Menu {
      */
     private boolean esCsvLegible(File archivo) {
         return archivo.isFile() && archivo.canRead() && archivo.getName().toLowerCase().endsWith(".csv");
-        // return Validaciones.archivo(archivo) &&
-        // archivo.getName().toLowerCase().endsWith(".csv");
     }
 
     /**
