@@ -19,6 +19,20 @@ public class Menu {
 
     private final Scanner scanner;
 
+    /** Se lanza cuando la entrada estándar se cierra (EOF o Ctrl+D) y no hay más respuestas. */
+    public static class EntradaTerminadaException extends RuntimeException {
+        public EntradaTerminadaException() {
+            super("Entrada estándar cerrada");
+        }
+    }
+
+    private String leerLinea() {
+        if (!scanner.hasNextLine()) {
+            throw new EntradaTerminadaException();
+        }
+        return scanner.nextLine();
+    }
+
     public Menu() {
         this.scanner = new Scanner(System.in);
     }
@@ -39,7 +53,7 @@ public class Menu {
             }
 
             System.out.print(">> Ruta: ");
-            String ruta = scanner.nextLine().trim();
+            String ruta = leerLinea().trim();
 
             File[] archivos = buscarCsv(new File(ruta));
 
@@ -130,7 +144,7 @@ public class Menu {
 
             System.out.print(">> Opcion: ");
 
-            String entrada = scanner.nextLine().trim();
+            String entrada = leerLinea().trim();
 
             switch (entrada) {
                 case "0":
@@ -156,7 +170,7 @@ public class Menu {
 
             System.out.print(">> Fragmentos por nucleo, k [1]: ");
 
-            String entrada = scanner.nextLine().trim();
+            String entrada = leerLinea().trim();
 
             if (entrada.isEmpty()) {
                 return 1;
@@ -187,7 +201,7 @@ public class Menu {
 
             System.out.print(mensaje + " [s/n]: ");
 
-            String respuesta = scanner.nextLine().trim().toLowerCase();
+            String respuesta = leerLinea().trim().toLowerCase();
 
             if (respuesta.equals("s")) {
                 return true;
@@ -213,7 +227,7 @@ public class Menu {
 
             System.out.print(">> Columnas de interes: ");
 
-            String entrada = scanner.nextLine().trim();
+            String entrada = leerLinea().trim();
 
             if (entrada.equals("*")) {
 
@@ -304,7 +318,7 @@ public class Menu {
 
             System.out.print(">> Criterio de busqueda: ");
 
-            String criterio = scanner.nextLine().trim();
+            String criterio = leerLinea().trim();
 
             // Sin criterio se procesan todos los registros.
             if (criterio.isEmpty()) {
@@ -381,7 +395,7 @@ public class Menu {
             try {
 
                 int columna = Integer.parseInt(
-                        scanner.nextLine().trim());
+                        leerLinea().trim());
 
                 if (columna >= 1
                         && columna <= columnasInteres.length) {
@@ -426,7 +440,7 @@ public class Menu {
             try {
 
                 double p = Double.parseDouble(
-                        scanner.nextLine().trim());
+                        leerLinea().trim());
 
                 if (Double.isFinite(p) && p >= 0 && p <= 100) {
                     return p;

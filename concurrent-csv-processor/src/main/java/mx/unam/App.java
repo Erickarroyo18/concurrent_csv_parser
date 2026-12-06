@@ -39,30 +39,31 @@ public class App {
             Procesador procesador = conHilos ? new Manager(hilosVirtuales) : new Secuencial();
 
             File carpetaTemp = new File("temp_chunks_" + System.currentTimeMillis());
-            boolean usoChunksTemp = false;
-
-            if (conHilos && archivos.length == 1) {
-                int nucleos = Runtime.getRuntime().availableProcessors();
-                int fragmentos = nucleos * menu.solicitarMultiplicador();
-                System.out.println("Dividiendo archivo en " + fragmentos + " fragmentos temporales...");
-                long t0 = System.nanoTime();
-                archivos = DivisorArchivo.dividir(archivos[0], carpetaTemp, fragmentos);
-                System.out.printf("Division: %.6f s%n", (System.nanoTime() - t0) / 1E9);
-                usoChunksTemp = true;
-            }
-
-            // Con hilos, cada archivo CSV tiene su propio Trabajador.
-            int hilos = conHilos ? archivos.length : 1;
-
-            menu.mostrarConfiguracion(
-                    archivos,
-                    total,
-                    Runtime.getRuntime().availableProcessors(),
-                    hilos);
-
-            RESULTADOS.mkdirs();
+            // Red de seguridad: si el proceso termina por Ctrl+C o una señal, también se borra.
+            Thread limpiezaForzada = new Thread(() -> DivisorArchivo.limpiar(carpetaTemp));
+            Runtime.getRuntime().addShutdownHook(limpiezaForzada);
 
             try {
+                if (conHilos && archivos.length == 1) {
+                    int nucleos = Runtime.getRuntime().availableProcessors();
+                    int fragmentos = nucleos * menu.solicitarMultiplicador();
+                    System.out.println("Dividiendo archivo en " + fragmentos + " fragmentos temporales...");
+                    long t0 = System.nanoTime();
+                    archivos = DivisorArchivo.dividir(archivos[0], carpetaTemp, fragmentos);
+                    System.out.printf("Division: %.6f s%n", (System.nanoTime() - t0) / 1E9);
+                }
+
+                // Con hilos, cada archivo CSV tiene su propio Trabajador.
+                int hilos = conHilos ? archivos.length : 1;
+
+                menu.mostrarConfiguracion(
+                        archivos,
+                        total,
+                        Runtime.getRuntime().availableProcessors(),
+                        hilos);
+
+                RESULTADOS.mkdirs();
+
                 int opcion;
                 while ((opcion = menu.solicitarTipoConsulta()) != 0) {
                     try {
@@ -81,15 +82,23 @@ public class App {
                     }
                 }
             } finally {
-                if (usoChunksTemp) {
+                // Se ejecuta con salida normal, error, EOF o excepción al dividir.
+                if (carpetaTemp.exists()) {
                     long t0 = System.nanoTime();
                     DivisorArchivo.limpiar(carpetaTemp);
                     System.out.printf("Limpieza: %.6f s%n", (System.nanoTime() - t0) / 1E9);
+                }
+                try {
+                    Runtime.getRuntime().removeShutdownHook(limpiezaForzada);
+                } catch (IllegalStateException e) {
+                    // La JVM ya está cerrando; el hook se encarga.
                 }
             }
 
         } catch (IOException e) {
             System.out.println("ERROR: " + e.getMessage());
+        } catch (Menu.EntradaTerminadaException e) {
+            System.out.println("\nEntrada terminada.");
         }
     }
     /**

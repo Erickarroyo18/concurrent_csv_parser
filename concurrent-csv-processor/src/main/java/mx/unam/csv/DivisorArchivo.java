@@ -1,11 +1,11 @@
 package mx.unam.csv;
 
 import java.io.BufferedOutputStream;
+import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.RandomAccessFile;
-import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -43,12 +43,19 @@ public class DivisorArchivo {
                 throw new IOException("El archivo está vacío: " + origen.getName());
             }
 
-            // Leer la primera línea (cabecera) para replicarla en cada chunk
-            String cabecera = raf.readLine();
-            if (cabecera == null) {
+            // Se copia la cabecera byte a byte (incluido un posible \r) y no con
+            // RandomAccessFile.readLine(), que interpreta los bytes como Latin-1 y
+            // corrompe acentos y ñ al reescribirlos.
+            ByteArrayOutputStream cab = new ByteArrayOutputStream();
+            int c;
+            while ((c = raf.read()) != -1 && c != '\n') {
+                cab.write(c);
+            }
+            if (cab.size() == 0) {
                 throw new IOException("No se encontró cabecera en: " + origen.getName());
             }
-            byte[] cabeceraBytes = (cabecera + "\n").getBytes(StandardCharsets.UTF_8);
+            cab.write('\n');
+            byte[] cabeceraBytes = cab.toByteArray();
             long inicioDatos = raf.getFilePointer();
             long bytesDatos = totalBytes - inicioDatos;
 
