@@ -1,0 +1,19 @@
+# add_to_cart_order (columna 3)
+Registros,32434489
+Suma,2.70862867E8
+Minimo,1.0
+Maximo,145.0
+Media,8.351075517175277
+Varianza,50.78944027403503
+Desviacion estandar,7.126671051341926
+Q1,3.0
+Q2,6.0
+Q3,11.0
+Percentil 90.0,18.0
+Percentil 99.0,33.0
+# reordered (columna 4)
+Registros,32434489
+Suma,1.9126536E7
+Media,0.5896974667922186
+Varianza,0.2419543644510599
+Desviacion estandar,0.49188856914047097

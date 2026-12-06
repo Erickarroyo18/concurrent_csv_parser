@@ -16,3 +16,4 @@
 temp_chunks_*/
 /resultados/*
 !/resultados/bench/
+!/resultados/analisis/

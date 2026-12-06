@@ -54,11 +54,24 @@ Al final de cada consulta se imprime el número de fragmentos, líneas leídas, 
 el tiempo y las líneas por segundo. En modo concurrente también se imprime el tiempo de división y
 el de limpieza.
 
-## Benchmark
+## Benchmark y análisis estadístico
+
+Las herramientas también están en Java (solo JDK, multiplataforma) y se ejecutan con el lanzador
+de archivos fuente de Java 21, sin compilar aparte, desde la raíz del repositorio:
 
 ```sh
-scripts/benchmark.sh <dataset.csv> [repeticiones=5] ["col4 = 1"] [salida.csv]
+java scripts/Herramientas.java benchmark <dataset.csv> [repeticiones=5] ["col4 = 1"] [salida.csv]
+java scripts/Herramientas.java estadisticas <dataset.csv> [directorio_salida]
 ```
+
+Variables de entorno opcionales: `KS` (multiplicadores), `POSICIONES` (posiciones del carrito),
+`CLASES` (clases ya compiladas, si solo hay JRE) y `TMPDIR` (carpeta de trabajo, p. ej. `/dev/shm`
+para medir con los fragmentos en memoria).
+
+`estadisticas` usa la propia aplicación (modo búsqueda y luego modo estadísticas) y escribe
+`global.txt` y `por_posicion.csv` en `resultados/analisis/`.
+
+### Benchmark
 
 Ejecuta la aplicación real en secuencial y en hilos de plataforma y virtuales con k = 1..4
 (variable `KS` para cambiarlos), intercalando las configuraciones en cada repetición. Guarda todas
