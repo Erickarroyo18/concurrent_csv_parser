@@ -146,6 +146,36 @@ public class Menu {
     }
 
     /**
+     * Solicita el multiplicador k: el archivo se divide en k * núcleos fragmentos.
+     *
+     * @return k entero positivo; 1 si el usuario solo presiona Enter.
+     */
+    public int solicitarMultiplicador() {
+
+        while (true) {
+
+            System.out.print(">> Fragmentos por nucleo, k [1]: ");
+
+            String entrada = scanner.nextLine().trim();
+
+            if (entrada.isEmpty()) {
+                return 1;
+            }
+
+            try {
+                int k = Integer.parseInt(entrada);
+                if (k >= 1 && k <= 1000) {
+                    return k;
+                }
+            } catch (NumberFormatException e) {
+                // Se repite la pregunta.
+            }
+
+            System.out.println("Ingrese un entero entre 1 y 1000.");
+        }
+    }
+
+    /**
      * Solicita al usuario una confirmación de sí o no.
      * 
      * @param mensaje Mensaje a mostrar al usuario.

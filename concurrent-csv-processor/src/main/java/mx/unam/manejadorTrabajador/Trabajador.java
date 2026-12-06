@@ -18,6 +18,10 @@ public class Trabajador implements Runnable {
     private final Consulta consulta;   // null en modo filtrado
     private final ArchivoCompartido buffer;
 
+    // Filas aceptadas pendientes de volcar; solo las toca el hilo de este Trabajador.
+    private static final int UMBRAL_BLOQUE = 64 * 1024;
+    private final StringBuilder local = new StringBuilder(UMBRAL_BLOQUE + 1024);
+
     public final Estadigrafo parcial = new Estadigrafo();
     public long leidas;
     public long aceptadas;
@@ -59,6 +63,8 @@ public class Trabajador implements Runnable {
                 }
             }
 
+            volcar();
+
             if (consulta != null && Estadigrafo.requiereOrden(consulta.nombre)) {
                 parcial.ordenarLocal();
             }
@@ -80,8 +86,19 @@ public class Trabajador implements Runnable {
 
         // Sin filtro se aceptan todos los registros.
         if (filtro == null || filtro.opera(campos)) {
-            buffer.escribir(Procesador.proyectar(campos, columnas));
+            local.append(Procesador.proyectar(campos, columnas)).append(System.lineSeparator());
+            if (local.length() >= UMBRAL_BLOQUE) {
+                volcar();
+            }
             aceptadas++;
+        }
+    }
+
+    /** Vuelca al archivo compartido las filas acumuladas con un solo acceso al lock. */
+    private void volcar() throws IOException {
+        if (local.length() > 0) {
+            buffer.escribirBloque(local);
+            local.setLength(0);
         }
     }
 }

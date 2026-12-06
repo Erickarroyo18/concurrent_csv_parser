@@ -33,6 +33,18 @@ public class ArchivoCompartido {
     }
 
     /**
+     * Escribe un bloque de filas ya terminadas en salto de línea, con un solo
+     * acceso al lock. Cada Trabajador acumula sus filas localmente y las vuelca
+     * aquí por bloques, para no competir por el lock en cada fila.
+     *
+     * @param bloque Filas completas, cada una terminada con {@link System#lineSeparator()}.
+     * @throws IOException Si ocurre un error al escribir en el archivo de salida.
+     */
+    public synchronized void escribirBloque(CharSequence bloque) throws IOException {
+        salida.append(bloque);
+    }
+
+    /**
      * Registra un error en el archivo de log de manera sincronizada.
      * 
      * @param archivo El nombre del archivo donde ocurrió el error.

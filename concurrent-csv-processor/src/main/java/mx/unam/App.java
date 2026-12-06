@@ -43,8 +43,11 @@ public class App {
 
             if (conHilos && archivos.length == 1) {
                 int nucleos = Runtime.getRuntime().availableProcessors();
-                System.out.println("Dividiendo archivo en " + nucleos + " fragmentos temporales...");
-                archivos = DivisorArchivo.dividir(archivos[0], carpetaTemp, nucleos);
+                int fragmentos = nucleos * menu.solicitarMultiplicador();
+                System.out.println("Dividiendo archivo en " + fragmentos + " fragmentos temporales...");
+                long t0 = System.nanoTime();
+                archivos = DivisorArchivo.dividir(archivos[0], carpetaTemp, fragmentos);
+                System.out.printf("Division: %.6f s%n", (System.nanoTime() - t0) / 1E9);
                 usoChunksTemp = true;
             }
 
@@ -79,7 +82,9 @@ public class App {
                 }
             } finally {
                 if (usoChunksTemp) {
+                    long t0 = System.nanoTime();
                     DivisorArchivo.limpiar(carpetaTemp);
+                    System.out.printf("Limpieza: %.6f s%n", (System.nanoTime() - t0) / 1E9);
                 }
             }
 
