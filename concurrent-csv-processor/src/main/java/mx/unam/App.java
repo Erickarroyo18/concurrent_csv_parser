@@ -8,6 +8,7 @@ import java.io.IOException;
 import mx.unam.controladores.Consulta;
 import mx.unam.controladores.Menu;
 import mx.unam.csv.Csv;
+import mx.unam.csv.DivisorArchivo;
 import mx.unam.manejadorTrabajador.Manager;
 import mx.unam.manejadorTrabajador.Procesador;
 import mx.unam.manejadorTrabajador.Secuencial;
@@ -36,6 +37,16 @@ public class App {
             boolean conHilos = menu.confirmar("¿Procesar con hilos (Manager-Worker)?");
             Procesador procesador = conHilos ? new Manager() : new Secuencial();
 
+            File carpetaTemp = new File("temp_chunks_" + System.currentTimeMillis());
+            boolean usoChunksTemp = false;
+
+            if (conHilos && archivos.length == 1) {
+                int nucleos = Runtime.getRuntime().availableProcessors();
+                System.out.println("Dividiendo archivo en " + nucleos + " fragmentos temporales...");
+                archivos = DivisorArchivo.dividir(archivos[0], carpetaTemp, nucleos);
+                usoChunksTemp = true;
+            }
+
             // Con hilos, cada archivo CSV tiene su propio Trabajador.
             int hilos = conHilos ? archivos.length : 1;
 
@@ -47,21 +58,27 @@ public class App {
 
             RESULTADOS.mkdirs();
 
-            int opcion;
-            while ((opcion = menu.solicitarTipoConsulta()) != 0) {
-                try {
-                    if (opcion == 1) {
-                        busqueda(menu, procesador, archivos, total);
-                    } else {
-                        estadisticas(menu, procesador, archivos, total);
+            try {
+                int opcion;
+                while ((opcion = menu.solicitarTipoConsulta()) != 0) {
+                    try {
+                        if (opcion == 1) {
+                            busqueda(menu, procesador, archivos, total);
+                        } else {
+                            estadisticas(menu, procesador, archivos, total);
+                        }
+                    } catch (IOException | IllegalArgumentException | IllegalStateException e) {
+                        // El error no cierra el programa: el usuario regresa al menú.
+                        System.out.println("ERROR: " + e.getMessage());
+                    } catch (InterruptedException e) {
+                        System.out.println("Proceso interrumpido.");
+                        Thread.currentThread().interrupt();
+                        return;
                     }
-                } catch (IOException | IllegalArgumentException | IllegalStateException e) {
-                    // El error no cierra el programa: el usuario regresa al menú.
-                    System.out.println("ERROR: " + e.getMessage());
-                } catch (InterruptedException e) {
-                    System.out.println("Proceso interrumpido.");
-                    Thread.currentThread().interrupt();
-                    return;
+                }
+            } finally {
+                if (usoChunksTemp) {
+                    DivisorArchivo.limpiar(carpetaTemp);
                 }
             }
 
