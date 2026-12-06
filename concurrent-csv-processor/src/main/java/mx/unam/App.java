@@ -35,7 +35,8 @@ public class App {
             int total = Csv.separar(leerCabecera(archivos[0])).length;
 
             boolean conHilos = menu.confirmar("¿Procesar con hilos (Manager-Worker)?");
-            Procesador procesador = conHilos ? new Manager() : new Secuencial();
+            boolean hilosVirtuales = conHilos && menu.confirmar("¿Usar hilos virtuales (Java 21)?");
+            Procesador procesador = conHilos ? new Manager(hilosVirtuales) : new Secuencial();
 
             File carpetaTemp = new File("temp_chunks_" + System.currentTimeMillis());
             boolean usoChunksTemp = false;
