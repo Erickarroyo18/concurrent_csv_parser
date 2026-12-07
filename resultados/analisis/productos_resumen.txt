@@ -1,0 +1,10 @@
+filas,32434489
+productos_distintos,49677
+compras_por_producto_media,652.9076
+compras_por_producto_mediana,60.0
+compras_maximo,472565
+minimo_compras_para_tasa,1000
+productos_con_minimo,5058
+tasa_por_producto_min,0.0351
+tasa_por_producto_mediana,0.5711
+tasa_por_producto_max,0.8617

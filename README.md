@@ -62,6 +62,7 @@ de archivos fuente de Java 21, sin compilar aparte, desde la raíz del repositor
 ```sh
 java scripts/Herramientas.java benchmark <dataset.csv> [repeticiones=5] ["col4 = 1"] [salida.csv]
 java scripts/Herramientas.java estadisticas <dataset.csv> [directorio_salida]
+java scripts/Herramientas.java productos    <dataset.csv> [directorio_salida] [minimo_compras=1000]
 ```
 
 Variables de entorno opcionales: `KS` (multiplicadores), `POSICIONES` (posiciones del carrito),
@@ -69,7 +70,9 @@ Variables de entorno opcionales: `KS` (multiplicadores), `POSICIONES` (posicione
 para medir con los fragmentos en memoria).
 
 `estadisticas` usa la propia aplicación (modo búsqueda y luego modo estadísticas) y escribe
-`global.txt` y `por_posicion.csv` en `resultados/analisis/`.
+`global.txt` y `por_posicion.csv` en `resultados/analisis/`. `productos` agrupa por `product_id` en un
+solo recorrido del archivo (no usa el menú) y escribe los productos más comprados y más recomprados,
+la concentración de las compras y un resumen en la misma carpeta.
 
 ### Benchmark
 

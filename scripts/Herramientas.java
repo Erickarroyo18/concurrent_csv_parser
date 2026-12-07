@@ -1,4 +1,5 @@
 import java.io.IOException;
+import java.io.BufferedReader;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -7,6 +8,7 @@ import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -23,6 +25,7 @@ import javax.tools.ToolProvider;
  *
  *   java scripts/Herramientas.java benchmark   <dataset.csv> [repeticiones=5] [criterio="col4 = 1"] [salida.csv]
  *   java scripts/Herramientas.java estadisticas <dataset.csv> [directorio_salida]
+ *   java scripts/Herramientas.java productos    <dataset.csv> [directorio_salida] [minimo_compras=1000]
  *
  * Variables de entorno opcionales:
  *   KS=\"1 2 3 4\"     multiplicadores a probar (benchmark)
@@ -58,6 +61,10 @@ public class Herramientas {
 
         trabajo = Files.createTempDirectory(carpetaBase(), "herramientas_");
         try {
+            if (args[0].equals("productos")) {
+                productos(dataset, args);   // lee el CSV directamente; no usa la app
+                return;
+            }
             clases = prepararClases();
             switch (args[0]) {
                 case "benchmark" -> benchmark(dataset, args);
@@ -73,6 +80,7 @@ public class Herramientas {
         System.out.println("Uso:");
         System.out.println("  java scripts/Herramientas.java benchmark    <dataset.csv> [reps=5] [criterio=\"col4 = 1\"] [salida.csv]");
         System.out.println("  java scripts/Herramientas.java estadisticas <dataset.csv> [directorio_salida]");
+        System.out.println("  java scripts/Herramientas.java productos    <dataset.csv> [directorio_salida] [minimo_compras=1000]");
     }
 
     // ------------------------------------------------------------------ benchmark
@@ -193,6 +201,109 @@ public class Herramientas {
         }
         Files.write(salida.resolve("por_posicion.csv"), filas, StandardCharsets.UTF_8);
         System.out.println("Listo: " + salida);
+    }
+
+    // ------------------------------------------------------------------ productos
+
+    /**
+     * Agrupa por product_id en un solo recorrido (memoria proporcional al número de productos, no de filas)
+     * y escribe: top por compras, top por tasa de recompra (con un mínimo de compras) y concentración.
+     */
+    private static void productos(Path dataset, String[] args) throws IOException {
+        Path salida = args.length > 2 ? Paths.get(args[2]).toAbsolutePath() : raiz.resolve("resultados/analisis");
+        long minimo = args.length > 3 ? Long.parseLong(args[3]) : 1000;
+        Files.createDirectories(salida);
+
+        Map<Integer, long[]> porProducto = new HashMap<>();   // {compras, recompras}
+        long filas = 0;
+        try (BufferedReader r = Files.newBufferedReader(dataset, StandardCharsets.UTF_8)) {
+            r.readLine();   // cabecera
+            String linea;
+            while ((linea = r.readLine()) != null) {
+                int a = linea.indexOf(',');
+                int b = linea.indexOf(',', a + 1);
+                int c = linea.indexOf(',', b + 1);
+                if (a < 0 || b < 0 || c < 0) continue;
+                int id = Integer.parseInt(linea.substring(a + 1, b));
+                long[] v = porProducto.computeIfAbsent(id, x -> new long[2]);
+                v[0]++;
+                if (linea.charAt(c + 1) == '1') v[1]++;
+                filas++;
+            }
+        }
+
+        List<Map.Entry<Integer, long[]>> lista = new ArrayList<>(porProducto.entrySet());
+        lista.sort((x, y) -> Long.compare(y.getValue()[0], x.getValue()[0]));
+
+        List<String> top = new ArrayList<>();
+        top.add("rango,product_id,compras,recompras,tasa_recompra");
+        for (int i = 0; i < Math.min(20, lista.size()); i++) {
+            long[] v = lista.get(i).getValue();
+            top.add(String.format(Locale.ROOT, "%d,%d,%d,%d,%.6f", i + 1, lista.get(i).getKey(), v[0], v[1],
+                    (double) v[1] / v[0]));
+        }
+        Files.write(salida.resolve("productos_top_compras.csv"), top, StandardCharsets.UTF_8);
+
+        List<Map.Entry<Integer, long[]>> filtrados = new ArrayList<>();
+        for (Map.Entry<Integer, long[]> e : lista) if (e.getValue()[0] >= minimo) filtrados.add(e);
+        filtrados.sort((x, y) -> Double.compare((double) y.getValue()[1] / y.getValue()[0],
+                (double) x.getValue()[1] / x.getValue()[0]));
+        List<String> rec = new ArrayList<>();
+        rec.add("rango,product_id,compras,recompras,tasa_recompra");
+        for (int i = 0; i < Math.min(20, filtrados.size()); i++) {
+            long[] v = filtrados.get(i).getValue();
+            rec.add(String.format(Locale.ROOT, "%d,%d,%d,%d,%.6f", i + 1, filtrados.get(i).getKey(), v[0], v[1],
+                    (double) v[1] / v[0]));
+        }
+        Files.write(salida.resolve("productos_top_recompra.csv"), rec, StandardCharsets.UTF_8);
+
+        // Concentración: parte de las compras que acumula el x % de productos más comprados.
+        int n = lista.size();
+        List<String> conc = new ArrayList<>();
+        conc.add("porcentaje_productos,productos,porcentaje_compras");
+        double[] cortes = {0.1, 0.5, 1, 2, 5, 10, 20, 30, 50, 100};
+        long acumulado = 0;
+        int i = 0;
+        for (double corte : cortes) {
+            int hasta = (int) Math.ceil(n * corte / 100.0);
+            while (i < hasta) acumulado += lista.get(i++).getValue()[0];
+            conc.add(String.format(Locale.ROOT, "%s,%d,%.4f", corte, hasta, 100.0 * acumulado / filas));
+        }
+        Files.write(salida.resolve("productos_concentracion.csv"), conc, StandardCharsets.UTF_8);
+
+        // Resumen: tasa de recompra por producto entre los que tienen al menos "minimo" compras.
+        List<Double> tasas = new ArrayList<>();
+        for (Map.Entry<Integer, long[]> e : filtrados) tasas.add((double) e.getValue()[1] / e.getValue()[0]);
+        Collections.sort(tasas);
+        List<String> resumen = new ArrayList<>();
+        resumen.add("filas," + filas);
+        resumen.add("productos_distintos," + n);
+        resumen.add("compras_por_producto_media," + String.format(Locale.ROOT, "%.4f", (double) filas / n));
+        resumen.add("compras_por_producto_mediana," + mediana(compras(lista)));
+        resumen.add("compras_maximo," + lista.get(0).getValue()[0]);
+        resumen.add("minimo_compras_para_tasa," + minimo);
+        resumen.add("productos_con_minimo," + tasas.size());
+        if (!tasas.isEmpty()) {
+            resumen.add(String.format(Locale.ROOT, "tasa_por_producto_min,%.4f", tasas.get(0)));
+            resumen.add(String.format(Locale.ROOT, "tasa_por_producto_mediana,%.4f", mediana(tasas)));
+            resumen.add(String.format(Locale.ROOT, "tasa_por_producto_max,%.4f", tasas.get(tasas.size() - 1)));
+        }
+        Files.write(salida.resolve("productos_resumen.txt"), resumen, StandardCharsets.UTF_8);
+
+        resumen.forEach(System.out::println);
+        System.out.println("-- top 10 por compras");
+        top.subList(0, Math.min(11, top.size())).forEach(System.out::println);
+        System.out.println("-- top 10 por recompra (minimo " + minimo + " compras)");
+        rec.subList(0, Math.min(11, rec.size())).forEach(System.out::println);
+        System.out.println("-- concentracion");
+        conc.forEach(System.out::println);
+        System.out.println("Listo: " + salida);
+    }
+
+    private static List<Double> compras(List<Map.Entry<Integer, long[]>> lista) {
+        List<Double> v = new ArrayList<>();
+        for (Map.Entry<Integer, long[]> e : lista) v.add((double) e.getValue()[0]);
+        return v;
     }
 
     // ------------------------------------------------------------------- soporte
